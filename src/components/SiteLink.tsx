@@ -21,14 +21,16 @@ function followLink(event: MouseEvent<HTMLAnchorElement>, href: string): void {
 export default function SiteLink({
   href,
   className,
+  rel,
   children,
 }: {
   href: string;
   className?: string;
+  rel?: string;
   children: ReactNode;
 }) {
   return (
-    <a href={href} className={className} onClick={(event) => followLink(event, href)}>
+    <a href={href} className={className} rel={rel} onClick={(event) => followLink(event, href)}>
       {children}
     </a>
   );
