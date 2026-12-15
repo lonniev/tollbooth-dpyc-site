@@ -8,12 +8,6 @@
   "compatibility_date": "2026-12-15",
   "compatibility_flags": ["nodejs_compat"],
   "pages_build_output_dir": "dist",
-  "observability": {
-    "enabled": true,
-    "traces": {
-      "enabled": true
-    }
-  },
   "vars": {
     "CF_ACCOUNT_ID": "858dd671dd36a5d62ddb03c1f305c64c"
   },

@@ -4,8 +4,7 @@ import { pathToFileURL } from 'url';
 
 const root = resolve(import.meta.dirname, '..');
 const template = readFileSync(resolve(root, 'dist/index.html'), 'utf8');
-const ssr = await import(pathToFileURL(resolve(root, 'dist-ssr/entry-server.js')).href);
-const site = await import(pathToFileURL(resolve(root, 'src/site.ts')).href);
+const site = await import(pathToFileURL(resolve(root, 'dist-ssr/entry-server.js')).href);
 
 const attr = (value) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
 const text = (value) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
@@ -33,12 +32,12 @@ function writeHtml(path, html) {
 }
 
 for (const route of site.ROUTES) {
-  const body = ssr.render(route.path);
+  const body = site.render(route.path);
   const html = applyHead(template.replace('<div id="root"></div>', `<div id="root">${body}</div>`), route);
   writeHtml(route.path, html);
 }
 
-const missingBody = ssr.render('/does-not-exist');
+const missingBody = site.render('/does-not-exist');
 let missing = applyHead(
   template.replace('<div id="root"></div>', `<div id="root">${missingBody}</div>`),
   { ...site.NOT_FOUND, path: '/404' },
