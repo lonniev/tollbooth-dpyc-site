@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { HOME_DESCRIPTION, HOME_TITLE, ROUTES } from '../src/site.ts';
+import { HOME_DESCRIPTION, HOME_TITLE, ROUTES, matchRoute } from '../src/site.ts';
 
 const sha = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
 
@@ -31,6 +31,18 @@ test('prerendered routes, preserved home meta, and no admin in the sitemap', () 
     assert.match(html, /property="og:image"/);
     assert.match(html, /<h1[\s>]/);
   }
+
+  const footer = home.slice(home.indexOf('<footer'), home.lastIndexOf('</footer>'));
+  for (const href of ['/products', '/pricing-studio', '/about', '/sales', '/legal']) {
+    assert.match(footer, new RegExp(`href="${href}"`));
+    assert.equal(matchRoute(href).page === 'not-found', false);
+  }
+  assert.match(footer, /href="\/admin"[^>]*rel="nofollow"/);
+  assert.match(footer, />Admin</);
+  assert.equal(matchRoute('/admin').page, 'admin');
+  const primary = home.slice(home.indexOf('<nav'), home.indexOf('</nav>'));
+  assert.doesNotMatch(primary, /href="\/admin"/);
+  assert.match(readFileSync('public/robots.txt', 'utf8'), /Disallow:\s*\/admin/);
 
   const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
   assert.match(sitemap, /https:\/\/tollbooth-dpyc\.com\/products/);

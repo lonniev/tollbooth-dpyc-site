@@ -84,6 +84,11 @@ export default function Footer() {
           </a>
           . Site v{__APP_VERSION__}.
         </p>
+        <p>
+          <SiteLink href="/admin" rel="nofollow" className="text-ink-300 hover:text-ink-100">
+            Admin
+          </SiteLink>
+        </p>
       </div>
     </footer>
   );

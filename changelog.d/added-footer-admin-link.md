@@ -1,0 +1,1 @@
+- The footer carries a quiet Admin link to /admin, with rel="nofollow". The page stays out of the sitemap and noindex.
