@@ -53,6 +53,11 @@ const admin = template
   .replace('</head>', '    <meta name="robots" content="noindex, nofollow" />\n  </head>');
 mkdirSync(resolve(root, 'dist/admin'), { recursive: true });
 writeFileSync(resolve(root, 'dist/admin/index.html'), admin);
+for (const setting of site.ADMIN_SETTINGS) {
+  const file = resolve(root, 'dist', setting.path.slice(1), 'index.html');
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, admin);
+}
 
 const urls = [
   ...site.ROUTES.map((route) => site.canonicalUrl(route)),
