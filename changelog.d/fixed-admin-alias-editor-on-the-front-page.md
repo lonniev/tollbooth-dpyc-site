@@ -1,0 +1,1 @@
+- Signed-in /admin opens the email alias list and the add form directly. The editor is a real component, and a failed load says so instead of showing an empty panel.

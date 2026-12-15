@@ -4,7 +4,7 @@ import { NpubGate } from '@tollbooth-dpyc/web/react';
 import { ALIAS_CACHE_MS, CAUTION_LOCALS, localPart } from '../admin/aliases';
 import { openAdminSession } from '../admin/openSession';
 import { AUTHORITY_ORIGIN } from '../admin/proof';
-import { ADMIN_SETTINGS, settingByPath } from '../admin/registry';
+import { ADMIN_SETTINGS, adminSettingFor } from '../admin/registry';
 import SiteLink from '../components/SiteLink';
 
 // Deliberate, scoped exception. This site has no MCP. configureTollbooth names
@@ -35,30 +35,33 @@ function MailSetting() {
   const [error, setError] = useState('');
   const [local, setLocal] = useState('');
   const [destination, setDestination] = useState('');
-
-  async function reload() {
-    const [bookRes, destRes] = await Promise.all([
-      fetch('/api/admin/aliases', { credentials: 'same-origin' }),
-      fetch('/api/admin/destinations', { credentials: 'same-origin' }),
-    ]);
-    const book = (await bookRes.json()) as { aliases?: Alias[]; error?: string };
-    if (!bookRes.ok) setError(book.error || 'Could not load aliases');
-    else setAliases(book.aliases ?? []);
-    if (!destRes.ok) {
-      const dest = (await destRes.json()) as { error?: string };
-      setDirectoryError(dest.error || 'Destination list unavailable');
-      setDirectory(null);
-    } else {
-      setDirectory((await destRes.json()) as Directory);
-      setDirectoryError('');
-    }
-  }
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      await reload();
-      if (cancelled) return;
+      try {
+        const [bookRes, destRes] = await Promise.all([
+          fetch('/api/admin/aliases', { credentials: 'same-origin' }),
+          fetch('/api/admin/destinations', { credentials: 'same-origin' }),
+        ]);
+        if (cancelled) return;
+        const book = (await bookRes.json()) as { aliases?: Alias[]; error?: string };
+        if (!bookRes.ok) setError(book.error || 'Could not load aliases');
+        else setAliases(book.aliases ?? []);
+        if (!destRes.ok) {
+          const dest = (await destRes.json()) as { error?: string };
+          setDirectoryError(dest.error || 'Destination list unavailable');
+          setDirectory(null);
+        } else {
+          setDirectory((await destRes.json()) as Directory);
+          setDirectoryError('');
+        }
+      } catch {
+        if (!cancelled) setError('Could not load aliases');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -92,6 +95,8 @@ function MailSetting() {
     void send('PATCH', { local: row.local, enabled: false });
   }
 
+  if (loading) return <p className="text-ink-200">Loading…</p>;
+
   return (
     <div className="space-y-8">
       <p className="text-sm leading-relaxed text-ink-200">
@@ -104,12 +109,17 @@ function MailSetting() {
           {directoryError}
         </p>
       )}
-      {error && <p className="text-sm text-brand-300">{error}</p>}
+      {error && (
+        <p className="text-sm text-brand-300" role="alert">
+          {error}
+        </p>
+      )}
+      {aliases.length === 0 && !error ? <p className="text-sm text-ink-200">No aliases yet.</p> : null}
       <ul className="space-y-3">
         {aliases.map((row) => (
-          <li key={row.local} className="rounded-lg border border-ink-400/40 p-4">
+          <li key={row.local} className="min-w-0 rounded-lg border border-ink-400/40 p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="font-semibold">{localPart(row.local)}@tollbooth-dpyc.com</span>
+              <span className="min-w-0 break-all font-semibold">{localPart(row.local)}@tollbooth-dpyc.com</span>
               <span className="text-xs uppercase tracking-wide text-ink-300">{row.enabled === true ? 'enabled' : 'disabled'}</span>
             </div>
             <p className="mt-1 text-sm text-ink-200">{typeof row.destination === 'string' ? row.destination : 'No destination'}</p>
@@ -201,7 +211,8 @@ export default function AdminPage({ path }: { path: string }) {
   const [npub, setNpub] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState('');
-  const setting = settingByPath(path);
+  const setting = adminSettingFor(path);
+  const Panel = setting ? PANELS[setting.id] : undefined;
 
   useEffect(() => {
     const meta = document.querySelector('meta[name="robots"]') ?? document.head.appendChild(document.createElement('meta'));
@@ -230,25 +241,38 @@ export default function AdminPage({ path }: { path: string }) {
         <p className="mt-8 text-ink-200">Checking the session…</p>
       ) : npub ? (
         <>
-          <p className="mt-4 break-all text-sm text-ink-200">Signed in as {npub}</p>
-          <nav className="mt-6 flex flex-wrap gap-4 text-sm font-semibold" aria-label="Settings">
-            {ADMIN_SETTINGS.map((item) => (
-              <SiteLink key={item.id} href={item.path} className={item.path === path ? 'text-brand-300' : 'text-ink-100'}>
-                {item.label}
-              </SiteLink>
-            ))}
+          <p className="mt-4 min-w-0 break-all text-sm text-ink-200">Signed in as {npub}</p>
+          <nav className="mt-6 flex flex-wrap gap-2" aria-label="Settings">
+            {ADMIN_SETTINGS.map((item) => {
+              const active = setting?.id === item.id;
+              return (
+                <SiteLink
+                  key={item.id}
+                  href={item.path}
+                  ariaCurrent={active ? 'page' : undefined}
+                  className={
+                    active
+                      ? 'rounded-md bg-brand-400 px-3 py-2 text-sm font-semibold text-ink-800'
+                      : 'rounded-md border border-ink-400/60 px-3 py-2 text-sm font-semibold text-ink-50 underline-offset-2 hover:text-brand-300 hover:underline'
+                  }
+                >
+                  {item.label}
+                </SiteLink>
+              );
+            })}
           </nav>
           <div className="mt-8">
-            {setting ? (
+            {setting && Panel ? (
               <>
-                <p className="mb-6 text-ink-200">{setting.summary}</p>
-                {PANELS[setting.id]?.() ?? null}
+                <h2 className="text-2xl font-light text-ink-50">{setting.label}</h2>
+                <p className="mb-6 mt-2 text-ink-200">{setting.summary}</p>
+                <Panel />
               </>
             ) : (
               <ul className="space-y-3">
                 {ADMIN_SETTINGS.map((item) => (
                   <li key={item.id}>
-                    <SiteLink href={item.path} className="text-lg text-ink-50 hover:text-brand-300">
+                    <SiteLink href={item.path} className="text-lg text-ink-50 underline underline-offset-2 hover:text-brand-300">
                       {item.label}
                     </SiteLink>
                     <p className="text-sm text-ink-200">{item.summary}</p>
