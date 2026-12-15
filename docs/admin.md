@@ -51,7 +51,7 @@ The page renders `NpubGate` from `@tollbooth-dpyc/web`. Good Earth does the same
 
 The gate's own heading uses that app name. Its stock line says "{{appName}} is an operator", and the Authority is the operator that issues the proof. The marketing site is not an operator.
 
-`functions/mcp.js` is the package's `makeMcpProxy`, the same one-line proxy as `frontend/functions/mcp.js` in Good Earth, aimed at `https://tollbooth-authority.fastmcp.app/mcp`.
+`functions/mcp.js` is the package's `makeMcpProxy`, the same proxy as `frontend/functions/mcp.js` in Good Earth, aimed at `https://tollbooth-authority.fastmcp.app/mcp`. Borrowing that MCP is a scoped exception for this site, which has no MCP of its own. The proxy forwards only the three npub-proof tools (plus the MCP handshake). See the README section "Admin sign-in and the borrowed Authority MCP".
 
 That operator is the Tollbooth Authority. `src/tollbooth_authority/server.py` in `lonniev/tollbooth-authority` calls `register_standard_tools(mcp, "authority", …)` and sets `holder_auth_url` to that origin, so `request_npub_proof`, `receive_npub_proof`, and `check_proof_status` are the tools the gate and this site call. The tool name on the wire is `authority_check_proof_status`. The Oracle at `https://dpyc-oracle.fastmcp.app` does not register those tools, so this site does not ask it for a proof.
 

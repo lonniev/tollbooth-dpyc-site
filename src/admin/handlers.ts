@@ -89,6 +89,8 @@ export async function issueSession(request: Request, env: AdminEnv, deps?: Handl
   if (typeof parsed.npub !== 'string' || !isNpub(parsed.npub)) return json(400, { error: 'Missing npub' });
   const authorization = presentedProof(request.headers.get('authorization'));
   if (!authorization) return json(401, { error: 'Sign in through the Tollbooth Authority' });
+  // Borrowed Authority check: status "valid" means that MCP holds the proof.
+  // See src/admin/proof.ts. This is not a second sign-in scheme.
   const proof = await confirmAuthorityProof(parsed.npub, authorization, deps?.fetchImpl);
   if ('error' in proof) {
     log('admin_session', { result: 'upstream' });

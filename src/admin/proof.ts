@@ -1,10 +1,15 @@
 /**
- * The company site is not an operator. Admin sign-in uses the Tollbooth
- * Authority, which already registers the fleet's proof tools
+ * Deliberate, scoped exception. tollbooth-dpyc.com has no MCP of its own, so
+ * the admin session asks the Tollbooth Authority's `authority_check_proof_status`
+ * whether this connection proved the npub. That is the only Authority tool
+ * this server calls. Other Tollbooth front ends must not borrow another
+ * operator's MCP this way. If this site gets its own MCP, point AUTHORITY_MCP
+ * at it.
+ *
+ * The Authority registers the fleet's proof tools
  * (`register_standard_tools(mcp, "authority", …)` in
  * lonniev/tollbooth-authority `src/tollbooth_authority/server.py`).
- *
- * The Oracle does not register those tools, so it is not asked.
+ * The Oracle does not, so it is not asked.
  */
 export const AUTHORITY_ORIGIN = 'https://tollbooth-authority.fastmcp.app';
 export const AUTHORITY_MCP = `${AUTHORITY_ORIGIN}/mcp`;

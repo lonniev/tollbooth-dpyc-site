@@ -7,8 +7,10 @@ import { AUTHORITY_ORIGIN } from '../admin/proof';
 import { ADMIN_SETTINGS, settingByPath } from '../admin/registry';
 import SiteLink from '../components/SiteLink';
 
-// Same shape as lonniev/goodearth-mcp frontend/src/main.tsx. The slug matches
-// register_standard_tools(mcp, "authority", …) on the Tollbooth Authority.
+// Deliberate, scoped exception. This site has no MCP. configureTollbooth names
+// the Tollbooth Authority only so NpubGate can request an npub proof and check
+// its status. Not a pattern for other front ends: each talks to its own
+// operator. If this site gets an MCP, change operatorUrl and functions/mcp.js.
 configureTollbooth({
   slug: 'authority',
   // The stock gate line says "{{appName}} is an operator". The Authority is
