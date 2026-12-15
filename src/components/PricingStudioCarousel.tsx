@@ -112,7 +112,7 @@ export default function PricingStudioCarousel() {
           <AnimatePresence mode="wait">
             <motion.div
               key={index}
-              initial={{ opacity: 0 }}
+              initial={false}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.5 }}
@@ -161,7 +161,7 @@ export default function PricingStudioCarousel() {
       <AnimatePresence mode="wait">
         <motion.p
           key={`caption-${index}`}
-          initial={{ opacity: 0, y: 4 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}
           transition={{ duration: 0.4 }}

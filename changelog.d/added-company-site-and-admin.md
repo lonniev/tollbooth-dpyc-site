@@ -1,0 +1,2 @@
+- The company site leads with Pricing Studio and adds Products, Company, Sales, and Legal pages, each prerendered with its own title and canonical URL.
+- /admin signs in with a Nostr key from @tollbooth-dpyc/web, checks ADMIN_NPUBS, and edits the mail alias book in TOLLBOOTH_MAIL_ALIASES. Destinations must be verified Email Routing addresses.

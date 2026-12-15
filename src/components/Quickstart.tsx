@@ -59,7 +59,7 @@ export default function Quickstart() {
     <section id="quickstart" className="border-t border-ink-400/30 bg-ink-700">
       <div className="mx-auto max-w-6xl px-6 py-20 sm:py-28">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={false}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.5 }}
@@ -73,7 +73,7 @@ export default function Quickstart() {
             write only the domain code.
           </p>
 
-          <div className="mt-10 relative rounded-lg border border-ink-400/40 bg-ink-800 overflow-hidden">
+          <div className="relative mt-10 max-w-full overflow-hidden rounded-lg border border-ink-400/40 bg-ink-800">
             <button
               onClick={onCopy}
               className="absolute top-3 right-3 inline-flex items-center gap-1 rounded border border-ink-400/40 bg-ink-700/80 px-3 py-1.5 text-xs text-ink-100 hover:border-brand-400 hover:text-brand-300"

@@ -1,0 +1,27 @@
+{
+  // Pages project tollbooth-dpyc-site. The Git integration does not attach
+  // bindings from this file. The owner adds TOLLBOOTH_MAIL_ALIASES in the
+  // Pages project settings for both Production and Preview. See docs/admin.md.
+  // The namespace id is not a secret. Do not create or edit Cloudflare
+  // resources from the site repo.
+  "name": "tollbooth-dpyc-site",
+  "compatibility_date": "2026-12-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "pages_build_output_dir": "dist",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    "CF_ACCOUNT_ID": "858dd671dd36a5d62ddb03c1f305c64c"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "TOLLBOOTH_MAIL_ALIASES",
+      "id": "5702d6013f2748ebb403bd14bc01206a",
+      "preview_id": "5702d6013f2748ebb403bd14bc01206a"
+    }
+  ]
+}

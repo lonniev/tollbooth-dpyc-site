@@ -27,9 +27,14 @@ npm run build           # outputs to dist/
 npm run preview         # preview the production build locally
 ```
 
-`npm run build` does not auto-fetch members — run `npm run fetch:members` first if the
-registry snapshot is stale. (Production builds on Cloudflare Pages run both via the
-configured build command, see below.)
+`npm run build` typechecks, builds the client, renders each public route to its own
+`dist/<route>/index.html`, and writes `dist/sitemap.xml`. It does not auto-fetch
+members — run `npm run fetch:members` first if the registry snapshot is stale.
+(Production builds on Cloudflare Pages run both via the configured build command.)
+
+`/admin` is a noindex shell, not a crawled page. See `docs/admin.md` for the KV
+binding and the Pages secrets the owner sets. Do not add a catch-all
+`/* /index.html 200` to `_redirects`; it would shadow the prerendered files.
 
 ## Deploy: Cloudflare Pages
 
