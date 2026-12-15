@@ -52,6 +52,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function expectSiteChrome() {
+  const header = document.querySelector('header');
+  expect(header).toBeTruthy();
+  expect(header?.querySelector('a[href="/"]')).toBeTruthy();
+  expect(header?.querySelector('a[href="/products"]')).toBeTruthy();
+  expect(header?.querySelector('a[href="/pricing-studio"]')).toBeTruthy();
+  expect(header?.querySelector('a[href="/about"]')).toBeTruthy();
+  expect(header?.querySelector('a[href="/admin"]')).toBeNull();
+  const admin = document.querySelector('footer a[href="/admin"]');
+  expect(admin?.getAttribute('rel')).toBe('nofollow');
+  expect(admin?.getAttribute('aria-current')).toBe('page');
+  expect(document.querySelector('footer')).toBeTruthy();
+}
+
 async function seeTheEditor() {
   expect(await screen.findByRole('heading', { name: 'Add an alias' })).toBeTruthy();
   expect(screen.getByText('sales@tollbooth-dpyc.com')).toBeTruthy();
@@ -62,8 +76,22 @@ async function seeTheEditor() {
 test('a signed-in admin at /admin sees the alias list and the add form', async () => {
   installFetch();
   render(<App initialPath="/admin" />);
+  expectSiteChrome();
   expect(await screen.findByText('Loading…')).toBeTruthy();
   await seeTheEditor();
+  expectSiteChrome();
+});
+
+test('signed out, the admin route still has the shared header and footer', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => json(401, { error: 'Sign in required' })),
+  );
+  render(<App initialPath="/admin" />);
+  expectSiteChrome();
+  expect(screen.queryByRole('heading', { name: 'Add an alias' })).toBeNull();
+  expect(await screen.findByRole('heading', { name: /Sign in to Tollbooth Authority/ })).toBeTruthy();
+  expectSiteChrome();
 });
 
 test('a signed-in admin at /admin/mail/ sees the same editor', async () => {

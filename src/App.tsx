@@ -40,8 +40,6 @@ export default function App({ initialPath }: { initialPath: string }) {
     document.title = route.title;
   }, [route.page, route.title]);
 
-  if (route.page === 'admin') return <Page path={path} />;
-
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-brand-400 focus:px-3 focus:py-2 focus:text-ink-800">
@@ -51,7 +49,7 @@ export default function App({ initialPath }: { initialPath: string }) {
       <main id="content" className="flex-1">
         <Page path={path} />
       </main>
-      <Footer />
+      <Footer path={path} />
     </div>
   );
 }

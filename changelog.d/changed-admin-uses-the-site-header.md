@@ -1,0 +1,1 @@
+- Admin pages use the same site header and footer as the rest of the site, so a signed-in admin can jump back to Home, Products, and the other pages. Admin stays out of the top nav.
