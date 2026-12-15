@@ -2,8 +2,8 @@
  * Admin HTTP handlers. Pages Functions are thin wrappers around these so the
  * tests can call them with a fake KV and no Cloudflare runtime.
  */
-import { nip19 } from 'nostr-tools';
-import { npubAllowed } from './allow.ts';
+import { isNpub } from '@tollbooth-dpyc/web';
+import { npubOnAllowList } from './allow.ts';
 import {
   addAlias,
   aliasForwards,
@@ -16,9 +16,8 @@ import {
   updateAlias,
   type AliasStore,
 } from './aliases.ts';
-import { consumeChallenge, issueChallenge } from './challenge.ts';
 import { destinationVerified, fetchRoutingAddresses, type RoutingDirectory } from './destinations.ts';
-import { verifyNip98 } from './nip98.ts';
+import { confirmAuthorityProof } from './proof.ts';
 import { ADMIN_SETTINGS } from './registry.ts';
 import {
   clearSessionCookie,
@@ -67,50 +66,54 @@ export async function requireSession(
   return opened;
 }
 
-export async function handleChallenge(_request: Request, env: AdminEnv): Promise<Response> {
-  const issued = await issueChallenge(env.TOLLBOOTH_MAIL_ALIASES);
-  return json(200, issued);
+function presentedProof(authorization: string | null): string | null {
+  if (!authorization) return null;
+  const value = authorization.trim();
+  if (/^Bearer\s+anonymous$/i.test(value)) return null;
+  if (/^Bearer\s+\S+$/i.test(value) || /^Nostr\s+\S+$/i.test(value)) return value;
+  return null;
 }
 
-export async function handleVerify(request: Request, env: AdminEnv): Promise<Response> {
+/** Issue the admin cookie only after the Authority says this Authorization proves the npub. */
+export async function issueSession(request: Request, env: AdminEnv, deps?: HandlerDeps): Promise<Response> {
   if (!env.ADMIN_SESSION_SECRET) return json(503, { error: 'ADMIN_SESSION_SECRET is not set' });
   if (!env.ADMIN_NPUBS?.trim()) return json(503, { error: 'ADMIN_NPUBS is not set' });
   const body = await request.text();
   if (body.includes('nsec1')) return json(400, { error: 'Do not send a secret key' });
-  const nip = await verifyNip98(
-    { method: 'POST', url: request.url, body },
-    request.headers.get('authorization'),
-  );
-  if ('error' in nip) {
-    log('admin_verify', { result: 'bad_signature' });
-    return json(401, { error: nip.error });
-  }
-  let parsed: { challenge?: unknown };
+  let parsed: { npub?: unknown };
   try {
-    parsed = JSON.parse(body) as { challenge?: unknown };
+    parsed = JSON.parse(body) as { npub?: unknown };
   } catch {
     return json(400, { error: 'Body must be JSON' });
   }
-  if (typeof parsed.challenge !== 'string') return json(400, { error: 'Missing challenge' });
-  if (!npubAllowed(nip.pubkey, env.ADMIN_NPUBS)) {
-    log('admin_verify', { result: 'npub_refused' });
+  if (typeof parsed.npub !== 'string' || !isNpub(parsed.npub)) return json(400, { error: 'Missing npub' });
+  const authorization = presentedProof(request.headers.get('authorization'));
+  if (!authorization) return json(401, { error: 'Sign in through the Tollbooth Authority' });
+  // Borrowed Authority check: status "valid" means that MCP holds the proof.
+  // See src/admin/proof.ts. This is not a second sign-in scheme.
+  const proof = await confirmAuthorityProof(parsed.npub, authorization, deps?.fetchImpl);
+  if ('error' in proof) {
+    log('admin_session', { result: 'upstream' });
+    return json(503, proof);
+  }
+  if (proof.status !== 'valid') {
+    log('admin_session', { result: proof.status });
+    return json(401, { error: 'The Tollbooth Authority does not hold this npub on this connection' });
+  }
+  if (!npubOnAllowList(parsed.npub, env.ADMIN_NPUBS)) {
+    log('admin_session', { result: 'npub_refused' });
     return json(403, { error: 'This npub is not an admin' });
   }
-  const consumed = await consumeChallenge(env.TOLLBOOTH_MAIL_ALIASES, parsed.challenge);
-  if (consumed !== 'ok') {
-    log('admin_verify', { result: consumed });
-    return json(401, { error: consumed === 'unknown' ? 'Unknown challenge' : `Challenge ${consumed}` });
-  }
-  const npub = nip19.npubEncode(nip.pubkey);
-  const token = await sealSession(npub, env.ADMIN_SESSION_SECRET);
-  log('admin_verify', { result: 'ok' });
-  return json(200, { ok: true, npub }, { 'set-cookie': sessionCookie(token) });
+  const token = await sealSession(parsed.npub, env.ADMIN_SESSION_SECRET);
+  log('admin_session', { result: 'ok' });
+  return json(200, { ok: true, npub: parsed.npub }, { 'set-cookie': sessionCookie(token) });
 }
 
-export async function handleSession(request: Request, env: AdminEnv): Promise<Response> {
+export async function handleSession(request: Request, env: AdminEnv, deps?: HandlerDeps): Promise<Response> {
   if (request.method === 'DELETE') {
     return json(200, { ok: true }, { 'set-cookie': clearSessionCookie() });
   }
+  if (request.method === 'POST') return issueSession(request, env, deps);
   const session = await requireSession(request, env);
   if (session instanceof Response) return session;
   return json(200, { npub: session.npub });

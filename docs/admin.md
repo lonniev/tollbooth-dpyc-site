@@ -36,9 +36,32 @@ The only `prime_authority` in the registry is Lonnie VanZandt, `npub1l94pd4qu4es
 
 `npub1fuhq0clgzhhkuhywe8c5hdnnkzlhedesy6e35x2aucz6xy9c6s6mhv7z` is a different member: role `authority`, display name “Tollbooth Authority”. A March 2026 network advisory called `npub1l94pd4…` the personal npub and that second key the operational Authority. The registry still gives the prime role to `npub1l94pd4…` only. Do not put the Tollbooth Authority npub in `ADMIN_NPUBS` unless you decide the advisory, not the registry, is the identity you want.
 
-Public sources do not show this key in a browser extension or a published bunker. Operator hosts keep their own key in `TOLLBOOTH_NOSTR_OPERATOR_NSEC` on the server. Governance tells a person to sign with `nak` and not to reveal the secret. The admin page therefore offers three signers, and none of them is an nsec field:
+## How an admin signs in
 
-1. A browser extension, if one is installed (NIP-07, via `@tollbooth-dpyc/web` `nip07Signer`).
-2. A `bunker://` URL or NIP-05 bunker (NIP-46, via the package’s `connectBunker`). The key stays in the bunker.
-3. `nak` on the machine that already has the key. The page shows `nak event -k 27235` with the URL, method, and payload hash. Paste the JSON event it prints. The secret never goes in the page.
+The same way every other Tollbooth DPYC front end does. This site does not issue its own challenge, and it does not accept a pasted `nak` event, a browser-extension signature, or a bunker URL.
+
+The page renders `NpubGate` from `@tollbooth-dpyc/web`. Good Earth does the same in `frontend/src/App.tsx`, after `configureTollbooth` in `frontend/src/main.tsx`. This site's configuration is the same shape:
+
+| Field | Value |
+|---|---|
+| slug | `authority` |
+| app name | `Tollbooth Authority` |
+| `mcpUrl` | `/mcp` |
+| `operatorUrl` | `https://tollbooth-authority.fastmcp.app` |
+
+The gate's own heading uses that app name. Its stock line says "{{appName}} is an operator", and the Authority is the operator that issues the proof. The marketing site is not an operator.
+
+`functions/mcp.js` is the package's `makeMcpProxy`, the same proxy as `frontend/functions/mcp.js` in Good Earth, aimed at `https://tollbooth-authority.fastmcp.app/mcp`. Borrowing that MCP is a scoped exception for this site, which has no MCP of its own. The proxy forwards only the three npub-proof tools (plus the MCP handshake). See the README section "Admin sign-in and the borrowed Authority MCP".
+
+That operator is the Tollbooth Authority. `src/tollbooth_authority/server.py` in `lonniev/tollbooth-authority` calls `register_standard_tools(mcp, "authority", …)` and sets `holder_auth_url` to that origin, so `request_npub_proof`, `receive_npub_proof`, and `check_proof_status` are the tools the gate and this site call. The tool name on the wire is `authority_check_proof_status`. The Oracle at `https://dpyc-oracle.fastmcp.app` does not register those tools, so this site does not ask it for a proof.
+
+1. Open `/admin`, enter the npub, and let the gate connect this tab to the Authority as a holder. It calls `request_npub_proof`.
+2. Answer the Secure Courier DM from your Nostr client. The gate then calls `receive_npub_proof` once. Do not repeat that step; it drains the relay.
+3. The Authority reports that this connection holds the npub (`status: "valid"`).
+4. The Pages function asks the Authority again, forwarding the `Authorization` the library already built: the holder bearer, or a request `@tollbooth-dpyc/web` `signRequest` signed when the gate's session key is what proved the npub. This site does not verify that signature.
+5. When the status is `valid` and the npub is in `ADMIN_NPUBS`, the function sets `dpyc_admin`: HttpOnly, Secure, SameSite=Strict, two hours, HMAC-signed with `ADMIN_SESSION_SECRET`. Any other proven npub is refused. A missing proof, an Authority that does not answer, or a missing `ADMIN_NPUBS` or `ADMIN_SESSION_SECRET` fails closed.
+
+The gate also offers the fleet's in-browser session key. This page never reads or stores that secret. When that path is used, the library signs the Authority call and the Authority is what accepts it.
+
+No new Pages variable or secret. The Authority URL is fixed in the repo the same way each operator front end fixes its own. The alias editor, the verified-destination check, and the fail-closed token behavior are unchanged.
 

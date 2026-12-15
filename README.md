@@ -32,9 +32,30 @@ npm run preview         # preview the production build locally
 members — run `npm run fetch:members` first if the registry snapshot is stale.
 (Production builds on Cloudflare Pages run both via the configured build command.)
 
-`/admin` is a noindex shell, not a crawled page. See `docs/admin.md` for the KV
-binding and the Pages secrets the owner sets. Do not add a catch-all
+`/admin` is a noindex shell, not a crawled page. See `docs/admin.md` for sign-in
+(the Tollbooth Authority npub proof), the KV binding, and the Pages secrets the
+owner sets. Do not add a catch-all
 `/* /index.html 200` to `_redirects`; it would shadow the prerendered files.
+
+## Admin sign-in and the borrowed Authority MCP
+
+tollbooth-dpyc.com has no MCP of its own. On 15 Dec 2026 Lonnie decided that admin sign-in may borrow the Tollbooth Authority MCP at `https://tollbooth-authority.fastmcp.app` to send the Secure Courier npub-proof DM and to answer `authority_check_proof_status`. That is acceptable here and has to stay explicit.
+
+In general a Tollbooth front end must talk only to its own operator's MCP. It must not borrow another operator's. This site is a scoped exception because it is not an operator. If it gets its own MCP, change `operatorUrl` in `src/pages/AdminPage.tsx` and the proxy target in `functions/mcp.js`.
+
+`/mcp` is not a general door onto the Authority. It forwards the MCP handshake (`initialize`, `ping`, `notifications/*`, and the GET/DELETE session traffic) and only these tool calls:
+
+- `authority_request_npub_proof`
+- `authority_receive_npub_proof`
+- `authority_check_proof_status`
+
+Any other `tools/call`, including the rest of the Authority catalog, is answered 403 here and is not sent upstream. `tools/list` is not forwarded either. The page names the three tools from the configured slug `authority`, so the gate does not need the list.
+
+Consequences:
+
+- An Authority outage makes admin sign-in fail closed. The public pages still serve.
+- Sign-in depends on those proof tools working for an npub that is not a patron of the Authority. `ADMIN_NPUBS` is the allow-list. Today that is the Prime Authority npub `npub1l94pd4qu4eszrl6ek032ftcnsu3tt9a7xvq2zp7eaxeklp6mrpzssmq8pf`.
+- Whatever price or rate limit the Authority puts on those tools applies to admin sign-in. They are unpriced proof tools today.
 
 ## Deploy: Cloudflare Pages
 

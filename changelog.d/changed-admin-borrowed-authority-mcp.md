@@ -1,0 +1,1 @@
+- Admin sign-in records that borrowing the Tollbooth Authority MCP is a scoped exception for this site, which has no MCP of its own. The /mcp proxy forwards only the npub-proof tools.
