@@ -1,0 +1,4 @@
+# Prerendered routes are real files under dist/<route>/index.html.
+# Cloudflare follows _redirects even when a static file exists, so a
+# catch-all `/* /index.html 200` would shadow them. Do not add one.
+# /admin and /admin/mail are their own noindex HTML files.

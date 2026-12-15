@@ -44,10 +44,13 @@ const ROLE_LABEL: Record<string, string> = {
 
 function formatTime(iso: string | null | undefined): string {
   if (!iso) return 'never';
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+  return (
+    new Date(iso).toLocaleString('en-GB', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'UTC',
+    }) + ' UTC'
+  );
 }
 
 export default function LiveOperators() {
@@ -92,7 +95,7 @@ export default function LiveOperators() {
                 <Card
                   key={m.npub ?? i}
                   {...(href ? { href, target: '_blank', rel: 'noreferrer' } : {})}
-                  initial={{ opacity: 0, y: 16 }}
+                  initial={false}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: '-80px' }}
                   transition={{ duration: 0.3, delay: Math.min(i * 0.04, 0.4) }}
@@ -126,7 +129,7 @@ export default function LiveOperators() {
               href="https://github.com/lonniev/tollbooth-sample"
               target="_blank"
               rel="noreferrer"
-              initial={{ opacity: 0, y: 16 }}
+              initial={false}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-80px' }}
               transition={{

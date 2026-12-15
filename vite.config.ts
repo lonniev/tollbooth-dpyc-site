@@ -11,4 +11,5 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
   build: { outDir: 'dist' },
+  ssr: { noExternal: ['motion'] },
 });

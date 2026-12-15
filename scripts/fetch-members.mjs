@@ -145,6 +145,11 @@ function buildLlmsTxt(members, registryUpdatedAt) {
   lines.push(
     '- https://tollbooth-dpyc.com/#operators — live registry of member endpoints (also listed below)',
   );
+  lines.push('- https://tollbooth-dpyc.com/pricing-studio — Pricing Studio app');
+  lines.push('- https://tollbooth-dpyc.com/products — SDK, web library, authorities, operators');
+  lines.push('- https://tollbooth-dpyc.com/about — creed, founder, governance');
+  lines.push('- https://tollbooth-dpyc.com/sales — advisory sessions and operator onboarding');
+  lines.push('- https://tollbooth-dpyc.com/legal — terms, privacy, trademarks, license, patent');
   lines.push('');
 
   const active = (members || []).filter((m) => m.status === 'active');

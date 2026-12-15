@@ -79,7 +79,7 @@ export default function GettingStarted() {
     <section id="getting-started" className="border-t border-ink-400/30 bg-ink-800">
       <div className="mx-auto max-w-6xl px-6 py-20 sm:py-28">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={false}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.5 }}
@@ -121,16 +121,16 @@ export default function GettingStarted() {
             {steps.map((s, idx) => (
               <li
                 key={s.title}
-                className="rounded-lg border border-ink-400/40 bg-ink-700/40 p-6 flex gap-5"
+                className="flex min-w-0 gap-5 rounded-lg border border-ink-400/40 bg-ink-700/40 p-6"
               >
-                <div className="shrink-0 flex items-start">
+                <div className="flex shrink-0 items-start">
                   <span className="font-mono text-3xl font-light text-brand-400 leading-none">
                     {idx + 1}
                   </span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h4 className="text-lg font-semibold">{s.title}</h4>
-                  <p className="mt-2 text-ink-100 leading-relaxed">{s.body}</p>
+                  <p className="mt-2 break-words leading-relaxed text-ink-100">{s.body}</p>
                 </div>
               </li>
             ))}
@@ -160,7 +160,7 @@ export default function GettingStarted() {
 
           {/* Roles matrix */}
           <h3 className="mt-12 text-2xl font-semibold">Roles at a glance</h3>
-          <div className="mt-6 overflow-x-auto rounded-lg border border-ink-400/40">
+          <div className="mt-6 max-w-full overflow-x-auto rounded-lg border border-ink-400/40">
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-ink-700/60 text-left text-brand-300">

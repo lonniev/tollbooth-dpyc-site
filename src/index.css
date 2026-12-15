@@ -40,6 +40,17 @@
 #root {
   position: relative;
   z-index: 1;
+  overflow-x: clip;
+}
+
+:focus-visible {
+  outline: 2px solid #e1a730;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: #e1a730;
+  color: #100f0d;
 }
 
 /* Soft radial glow under the hero — pure CSS, no images. */

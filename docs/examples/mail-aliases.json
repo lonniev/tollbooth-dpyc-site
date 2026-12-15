@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "aliases": [
+    {"local": "info", "destination": "lonniev@gmail.com", "enabled": true, "updatedAt": "2026-12-15T16:33:09.616Z", "updatedBy": "setup"},
+    {"local": "sales", "destination": "lonniev@gmail.com", "enabled": true, "updatedAt": "2026-12-15T16:33:09.616Z", "updatedBy": "setup"},
+    {"local": "partners", "destination": "lonniev@gmail.com", "enabled": true, "updatedAt": "2026-12-15T16:33:09.616Z", "updatedBy": "setup"},
+    {"local": "legal", "destination": "lonniev@gmail.com", "enabled": true, "updatedAt": "2026-12-15T16:33:09.616Z", "updatedBy": "setup"},
+    {"local": "privacy", "destination": "lonniev@gmail.com", "enabled": true, "updatedAt": "2026-12-15T16:33:09.616Z", "updatedBy": "setup"},
+    {"local": "support", "destination": "lonniev@gmail.com", "enabled": true, "updatedAt": "2026-12-15T16:33:09.616Z", "updatedBy": "setup"},
+    {"local": "security", "destination": "lonniev@gmail.com", "enabled": true, "updatedAt": "2026-12-15T16:33:09.616Z", "updatedBy": "setup"},
+    {"local": "abuse", "destination": "lonniev@gmail.com", "enabled": true, "updatedAt": "2026-12-15T16:33:09.616Z", "updatedBy": "setup"},
+    {"local": "billing", "destination": "lonniev@gmail.com", "enabled": true, "updatedAt": "2026-12-15T16:33:09.616Z", "updatedBy": "setup"},
+    {"local": "press", "destination": "lonniev@gmail.com", "enabled": true, "updatedAt": "2026-12-15T16:33:09.616Z", "updatedBy": "setup"},
+    {"local": "trademark", "destination": "lonniev@gmail.com", "enabled": true, "updatedAt": "2026-12-15T16:33:09.616Z", "updatedBy": "setup"},
+    {"local": "dmarc", "destination": "lonniev@gmail.com", "enabled": true, "updatedAt": "2026-12-15T16:33:09.616Z", "updatedBy": "setup"},
+    {"local": "postmaster", "destination": "lonniev@gmail.com", "enabled": true, "updatedAt": "2026-12-15T16:33:09.616Z", "updatedBy": "setup"}
+  ]
+}

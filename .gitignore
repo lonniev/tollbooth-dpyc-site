@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist-ssr/
+functions/worker-configuration.d.ts
 .DS_Store
 *.log
 .env
