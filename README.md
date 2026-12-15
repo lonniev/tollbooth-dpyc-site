@@ -54,7 +54,7 @@ Any other `tools/call`, including the rest of the Authority catalog, is answered
 Consequences:
 
 - An Authority outage makes admin sign-in fail closed. The public pages still serve.
-- Sign-in depends on those proof tools working for an npub that is not a patron of the Authority. `ADMIN_NPUBS` is the allow-list. Today that is the Prime Authority npub `npub1l94pd4qu4eszrl6ek032ftcnsu3tt9a7xvq2zp7eaxeklp6mrpzssmq8pf`.
+- Sign-in depends on those proof tools working for an npub that is not a patron of the Authority. `ADMIN_NPUBS` is the allow-list. Today that is the Prime Authority npub `npub1l94pd4qu4eszrl6ek032ftcnsu3tt9a7xvq2zp7eaxeklp6mrpzssmq8pf`. It is a plain var in `wrangler.jsonc`, which Pages treats as the source of truth, so a dashboard edit of that var does not survive the next Git build. Secrets (`ADMIN_SESSION_SECRET`, and later `CF_EMAIL_ROUTING_TOKEN`) stay in the dashboard.
 - Whatever price or rate limit the Authority puts on those tools applies to admin sign-in. They are unpriced proof tools today.
 
 ## Deploy: Cloudflare Pages
@@ -67,7 +67,7 @@ After buying the domain at Cloudflare and connecting this repo as a Pages projec
 | Build command | `npm run fetch:members && npm run build` |
 | Build output dir | `dist` |
 | Root directory | `/` |
-| Node version | 20 (set via `NODE_VERSION` env var) |
+| Node version | 20 (`.node-version`; the Pages build image reads it) |
 
 Cloudflare Pages edge-flattens the apex CNAME, so `tollbooth-dpyc.com` (apex) and
 `www.tollbooth-dpyc.com` both work without an apex-redirect workaround.

@@ -1,15 +1,23 @@
+// Pages project tollbooth-dpyc-site. pages_build_output_dir makes this file
+// the source of truth for Pages config. Each Git build replaces the project's
+// plain-text vars with `vars` below; a value set only in the dashboard is wiped.
+// Top-level vars apply to production and to preview. There is no env.production
+// or env.preview block: those override the top level, and vars and kv_namespaces
+// are non-inheritable, so an override would have to repeat every binding.
+// https://developers.cloudflare.com/pages/functions/wrangler-configuration/
+//
+// Secrets stay in the Pages dashboard. They are not in this file and are not
+// overwritten: ADMIN_SESSION_SECRET, and later CF_EMAIL_ROUTING_TOKEN.
+// ADMIN_NPUBS is public. Change it here, not in the dashboard.
+// Do not create or edit Cloudflare resources from this repo.
 {
-  // Pages project tollbooth-dpyc-site. The Git integration does not attach
-  // bindings from this file. The owner adds TOLLBOOTH_MAIL_ALIASES in the
-  // Pages project settings for both Production and Preview. See docs/admin.md.
-  // The namespace id is not a secret. Do not create or edit Cloudflare
-  // resources from the site repo.
   "name": "tollbooth-dpyc-site",
   "compatibility_date": "2026-12-15",
   "compatibility_flags": ["nodejs_compat"],
   "pages_build_output_dir": "dist",
   "vars": {
-    "CF_ACCOUNT_ID": "858dd671dd36a5d62ddb03c1f305c64c"
+    "CF_ACCOUNT_ID": "858dd671dd36a5d62ddb03c1f305c64c",
+    "ADMIN_NPUBS": "npub1l94pd4qu4eszrl6ek032ftcnsu3tt9a7xvq2zp7eaxeklp6mrpzssmq8pf"
   },
   "kv_namespaces": [
     {

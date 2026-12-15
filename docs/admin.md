@@ -1,6 +1,6 @@
 # Admin on tollbooth-dpyc.com
 
-The Pages project is `tollbooth-dpyc-site`. This repo does not create or edit Cloudflare resources. After merge, add the binding and the secrets in the Pages project settings for **both Production and Preview**. `wrangler.jsonc` records the ids so local `wrangler pages dev` matches; the Git integration does not attach them for you.
+The Pages project is `tollbooth-dpyc-site`. This repo does not create or edit Cloudflare resources. `pages_build_output_dir` in `wrangler.jsonc` makes that file the source of truth for Pages config. Each Git build replaces the project's plain-text vars with the `vars` in the file. A plain var set only in the dashboard, including `ADMIN_NPUBS` and `NODE_VERSION`, is wiped. Secrets are not.
 
 ## Binding
 
@@ -12,14 +12,18 @@ Account `858dd671dd36a5d62ddb03c1f305c64c`. The mail Worker `tollbooth-mail-filt
 
 ## Variables and secrets
 
-Set these on the Pages project. Do not commit secret values.
+Plain vars live in `wrangler.jsonc`. Secrets stay in the Pages dashboard for both Production and Preview. Do not commit secret values.
 
-| Name | Kind | What it is |
+Top-level `vars` apply to production and to preview. The file has no `env.production` or `env.preview` block. Those would override the top level, and `vars` and `kv_namespaces` are non-inheritable, so an override has to repeat every binding. [Pages Wrangler configuration](https://developers.cloudflare.com/pages/functions/wrangler-configuration/).
+
+| Name | Where | What it is |
 |---|---|---|
-| `ADMIN_NPUBS` | variable | The Prime Authority npub, and nothing else. Confirm and set `ADMIN_NPUBS=npub1l94pd4qu4eszrl6ek032ftcnsu3tt9a7xvq2zp7eaxeklp6mrpzssmq8pf`. This repo does not set it. |
-| `ADMIN_SESSION_SECRET` | secret | HMAC key for the admin session cookie. |
-| `CF_EMAIL_ROUTING_TOKEN` | secret | API token scoped to **Email Routing Addresses Read** only. Destination writes fail closed without it. |
-| `CF_ACCOUNT_ID` | variable | `858dd671dd36a5d62ddb03c1f305c64c`. Also set as a non-secret var in `wrangler.jsonc`. |
+| `ADMIN_NPUBS` | `wrangler.jsonc` `vars` | The Prime Authority npub, `npub1l94pd4qu4eszrl6ek032ftcnsu3tt9a7xvq2zp7eaxeklp6mrpzssmq8pf`. Public. Change it in this file, not the dashboard. |
+| `CF_ACCOUNT_ID` | `wrangler.jsonc` `vars` | `858dd671dd36a5d62ddb03c1f305c64c`. |
+| `ADMIN_SESSION_SECRET` | dashboard secret | HMAC key for the admin session cookie. |
+| `CF_EMAIL_ROUTING_TOKEN` | dashboard secret | API token scoped to **Email Routing Addresses Read** only. Destination writes fail closed without it. |
+
+Node 20 is pinned by `.node-version` in the repo. The Pages build image reads that file (or `.nvmrc`). Do not set `NODE_VERSION` as a project var; the next Git build would wipe it. [Build image](https://developers.cloudflare.com/pages/configuration/build-image/#override-default-versions).
 
 `npx wrangler types` regenerates the full workerd types locally. They are not committed.
 
