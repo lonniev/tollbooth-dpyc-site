@@ -1,0 +1,1 @@
+- ADMIN_NPUBS is a plain var in wrangler.jsonc so a Pages Git build no longer wipes it, and Node 20 is pinned with .node-version instead of a dashboard NODE_VERSION.
