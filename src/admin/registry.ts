@@ -1,8 +1,11 @@
+import { normalizePath } from '../site.ts';
+
 /**
  * Settings the admin area knows how to edit. Add a row here, a panel in
  * AdminPage, and an API module. The shell, the session, and the nav follow
  * this list.
  */
+
 export type AdminSetting = {
   id: string;
   label: string;
@@ -20,5 +23,14 @@ export const ADMIN_SETTINGS: readonly AdminSetting[] = [
 ];
 
 export function settingByPath(path: string): AdminSetting | undefined {
-  return ADMIN_SETTINGS.find((item) => item.path === path);
+  const normalized = normalizePath(path);
+  return ADMIN_SETTINGS.find((item) => item.path === normalized);
+}
+
+/** The setting this path edits. /admin itself opens the only setting. */
+export function adminSettingFor(path: string): AdminSetting | undefined {
+  const found = settingByPath(path);
+  if (found) return found;
+  if (normalizePath(path) === '/admin' && ADMIN_SETTINGS.length === 1) return ADMIN_SETTINGS[0];
+  return undefined;
 }

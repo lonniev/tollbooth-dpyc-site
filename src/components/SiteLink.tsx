@@ -22,15 +22,17 @@ export default function SiteLink({
   href,
   className,
   rel,
+  ariaCurrent,
   children,
 }: {
   href: string;
   className?: string;
   rel?: string;
+  ariaCurrent?: 'page' | undefined;
   children: ReactNode;
 }) {
   return (
-    <a href={href} className={className} rel={rel} onClick={(event) => followLink(event, href)}>
+    <a href={href} className={className} rel={rel} aria-current={ariaCurrent} onClick={(event) => followLink(event, href)}>
       {children}
     </a>
   );
