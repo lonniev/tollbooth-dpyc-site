@@ -3,10 +3,8 @@ import { generateSecretKey, getPublicKey, nip19 } from 'nostr-tools';
 import test from 'node:test';
 import { signRequest } from '@tollbooth-dpyc/web';
 import { destinationVerified, fetchRoutingAddresses } from '../src/admin/destinations.ts';
-import { handleAliases, handleChallenge, handleVerify, requireSession } from '../src/admin/handlers.ts';
-import { signBrief } from '../src/admin/signBrief.ts';
-
-const URL = 'https://tollbooth-dpyc.com/api/admin/verify';
+import { handleAliases, handleSession, requireSession } from '../src/admin/handlers.ts';
+import { AUTHORITY_MCP, proofCallBody, proofStatusFromMcp } from '../src/admin/proof.ts';
 
 function memory() {
   const map = new Map();
@@ -38,32 +36,38 @@ function routingFetch(addresses) {
     );
 }
 
-test('nak brief matches the signed request, and a secret key is refused', async () => {
-  const env = {
-    TOLLBOOTH_MAIL_ALIASES: memory(),
-    ADMIN_NPUBS: 'npub1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq',
-    ADMIN_SESSION_SECRET: 'test-secret',
+function proofFetch(status, assertCall) {
+  const payload = {
+    success: true,
+    status,
+    expires_in_seconds: status === 'valid' ? 7200 : 0,
+    message: status === 'valid' ? 'held' : 'not held',
   };
-  const leaked = await handleVerify(
-    new Request(URL, { method: 'POST', body: '{"challenge":"x","note":"nsec1shouldnotbesent"}' }),
-    env,
-  );
-  assert.equal(leaked.status, 400);
-  assert.match((await leaked.json()).error, /secret key/);
+  const sse = `event: message\ndata: ${JSON.stringify({
+    jsonrpc: '2.0',
+    id: 1,
+    result: {
+      structuredContent: payload,
+      content: [{ type: 'text', text: JSON.stringify(payload) }],
+      isError: false,
+    },
+  })}\n\n`;
+  return async (url, init) => {
+    assert.equal(url, AUTHORITY_MCP);
+    const headers = init?.headers ?? {};
+    const body = typeof init?.body === 'string' ? init.body : '';
+    assertCall?.({ url, authorization: headers.authorization, body });
+    return new Response(sse, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  };
+}
 
-  const admin = identity();
-  env.ADMIN_NPUBS = admin.npub;
-  const issued = await (await handleChallenge(new Request('https://tollbooth-dpyc.com/api/admin/challenge'), env)).json();
-  const brief = await signBrief('https://tollbooth-dpyc.com', issued.challenge);
-  assert.match(brief.command, /^nak event -k 27235 /);
-  assert.match(brief.command, new RegExp(brief.payload));
-  const authorization = await signRequest('POST', brief.url, brief.body, admin.secret);
-  const ok = await handleVerify(
-    new Request(brief.url, { method: 'POST', headers: { authorization }, body: brief.body }),
-    env,
-  );
-  assert.equal(ok.status, 200);
-});
+function sessionRequest(npub, authorization = 'Bearer holder-token') {
+  return new Request('https://tollbooth-dpyc.com/api/admin/session', {
+    method: 'POST',
+    headers: { authorization, 'content-type': 'application/json' },
+    body: JSON.stringify({ npub }),
+  });
+}
 
 test('verified and pending addresses, and a missing token fails closed', async () => {
   const fetchImpl = routingFetch([
@@ -79,7 +83,7 @@ test('verified and pending addresses, and a missing token fails closed', async (
   assert.match(closed.error, /CF_EMAIL_ROUTING_TOKEN/);
 });
 
-test('challenge verify: valid signature, wrong npub, expired, replayed', async () => {
+test('Authority proof: valid allow-listed npub, refusal, and a secret key is refused', async () => {
   const admin = identity();
   const stranger = identity();
   const env = {
@@ -87,17 +91,29 @@ test('challenge verify: valid signature, wrong npub, expired, replayed', async (
     ADMIN_NPUBS: admin.npub,
     ADMIN_SESSION_SECRET: 'test-secret',
   };
-  const issued = await handleChallenge(new Request('https://tollbooth-dpyc.com/api/admin/challenge'), env);
-  const { challenge } = await issued.json();
 
-  async function verify(secret, nonce) {
-    const body = JSON.stringify({ challenge: nonce });
-    const authorization = await signRequest('POST', URL, body, secret);
-    return handleVerify(new Request(URL, { method: 'POST', headers: { authorization }, body }), env);
-  }
+  const leaked = await handleSession(
+    new Request('https://tollbooth-dpyc.com/api/admin/session', {
+      method: 'POST',
+      headers: { authorization: 'Bearer holder-token' },
+      body: '{"npub":"npub1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq","note":"nsec1shouldnotbesent"}',
+    }),
+    env,
+    { fetchImpl: proofFetch('valid') },
+  );
+  assert.equal(leaked.status, 400);
+  assert.match((await leaked.json()).error, /secret key/);
 
-  const ok = await verify(admin.secret, challenge);
+  let seen = { authorization: '', body: '' };
+  const ok = await handleSession(sessionRequest(admin.npub), env, {
+    fetchImpl: proofFetch('valid', (call) => {
+      seen = call;
+    }),
+  });
   assert.equal(ok.status, 200);
+  assert.equal(seen.authorization, 'Bearer holder-token');
+  assert.equal(seen.body, proofCallBody(admin.npub));
+  assert.equal(JSON.parse(seen.body).params.name, 'authority_check_proof_status');
   const cookie = ok.headers.get('set-cookie') ?? '';
   assert.match(cookie, /HttpOnly/);
   assert.match(cookie, /Secure/);
@@ -105,24 +121,70 @@ test('challenge verify: valid signature, wrong npub, expired, replayed', async (
   const session = await requireSession(new Request('https://tollbooth-dpyc.com/api/admin/aliases', { headers: { cookie } }), env);
   assert.equal(session.npub, admin.npub);
 
-  const fresh = await (await handleChallenge(new Request('https://tollbooth-dpyc.com/api/admin/challenge'), env)).json();
-  const refused = await verify(stranger.secret, fresh.challenge);
+  const refused = await handleSession(sessionRequest(stranger.npub), env, { fetchImpl: proofFetch('valid') });
   assert.equal(refused.status, 403);
+  assert.equal(refused.headers.get('set-cookie'), null);
+  assert.match((await refused.json()).error, /not an admin/);
 
-  const stale = await (await handleChallenge(new Request('https://tollbooth-dpyc.com/api/admin/challenge'), env)).json();
-  const recordKey = `challenge:${stale.challenge}`;
-  const stored = JSON.parse(await env.TOLLBOOTH_MAIL_ALIASES.get(recordKey));
-  stored.expiresAt = '2020-01-01T00:00:00.000Z';
-  await env.TOLLBOOTH_MAIL_ALIASES.put(recordKey, JSON.stringify(stored));
-  const expired = await verify(admin.secret, stale.challenge);
-  assert.equal(expired.status, 401);
-  assert.match((await expired.json()).error, /expired/i);
+  for (const status of ['not_held', 'expired', 'invalid', 'revoked']) {
+    const denied = await handleSession(sessionRequest(admin.npub), env, { fetchImpl: proofFetch(status) });
+    assert.equal(denied.status, 401, status);
+    assert.equal(denied.headers.get('set-cookie'), null);
+  }
 
-  const once = await (await handleChallenge(new Request('https://tollbooth-dpyc.com/api/admin/challenge'), env)).json();
-  assert.equal((await verify(admin.secret, once.challenge)).status, 200);
-  const replay = await verify(admin.secret, once.challenge);
-  assert.equal(replay.status, 401);
-  assert.match((await replay.json()).error, /replayed/i);
+  const anonymous = await handleSession(sessionRequest(admin.npub, 'Bearer anonymous'), env, {
+    fetchImpl: proofFetch('valid'),
+  });
+  assert.equal(anonymous.status, 401);
+
+  const down = await handleSession(sessionRequest(admin.npub), env, {
+    fetchImpl: async () => new Response('nope', { status: 502 }),
+  });
+  assert.equal(down.status, 503);
+
+  const unset = await handleSession(sessionRequest(admin.npub), { ...env, ADMIN_NPUBS: '' }, {
+    fetchImpl: proofFetch('valid'),
+  });
+  assert.equal(unset.status, 503);
+});
+
+test('a library-signed proof is forwarded to the Authority and not accepted on its own', async () => {
+  const admin = identity();
+  const env = {
+    TOLLBOOTH_MAIL_ALIASES: memory(),
+    ADMIN_NPUBS: admin.npub,
+    ADMIN_SESSION_SECRET: 'test-secret',
+  };
+  const authorization = await signRequest('POST', AUTHORITY_MCP, proofCallBody(admin.npub), admin.secret);
+  let forwarded = '';
+  const ok = await handleSession(sessionRequest(admin.npub, authorization), env, {
+    fetchImpl: proofFetch('valid', (call) => {
+      forwarded = call.authorization;
+      assert.equal(call.body, proofCallBody(admin.npub));
+    }),
+  });
+  assert.equal(ok.status, 200);
+  assert.equal(forwarded, authorization);
+
+  const heldElsewhere = await handleSession(sessionRequest(admin.npub, authorization), env, {
+    fetchImpl: proofFetch('not_held'),
+  });
+  assert.equal(heldElsewhere.status, 401);
+});
+
+test('proof status is read from SSE and from a JSON body', () => {
+  const payload = { success: true, status: 'valid', expires_in_seconds: 10 };
+  const sse = `event: message\ndata: ${JSON.stringify({
+    jsonrpc: '2.0',
+    id: 1,
+    result: { structuredContent: payload, isError: false },
+  })}\n`;
+  assert.equal(proofStatusFromMcp(sse), 'valid');
+  assert.equal(
+    proofStatusFromMcp(JSON.stringify({ result: { content: [{ text: JSON.stringify({ status: 'not_held' }) }] } })),
+    'not_held',
+  );
+  assert.equal(proofStatusFromMcp('not json'), null);
 });
 
 test('alias API is session gated and rejects unverified destinations', async () => {
@@ -144,12 +206,7 @@ test('alias API is session gated and rejects unverified destinations', async () 
   const open = await handleAliases(new Request('https://tollbooth-dpyc.com/api/admin/aliases'), env, deps);
   assert.equal(open.status, 401);
 
-  const issued = await (await handleChallenge(new Request('https://tollbooth-dpyc.com/api/admin/challenge'), env)).json();
-  const body = JSON.stringify({ challenge: issued.challenge });
-  const signed = await handleVerify(
-    new Request(URL, { method: 'POST', headers: { authorization: await signRequest('POST', URL, body, admin.secret) }, body }),
-    env,
-  );
+  const signed = await handleSession(sessionRequest(admin.npub), env, { fetchImpl: proofFetch('valid') });
   const cookie = signed.headers.get('set-cookie');
   const authed = (method, payload) =>
     handleAliases(

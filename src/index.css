@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+@import '@tollbooth-dpyc/web/theme.css';
+
+/* NpubGate and the rest of the shared sign-in card. */
+@source '../node_modules/@tollbooth-dpyc/web/dist';
 
 /* The theme (brand and ink palettes, fonts, typography plugin) stays in the JS config. */
 @config '../tailwind.config.js';

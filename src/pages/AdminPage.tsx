@@ -1,10 +1,22 @@
 import { useEffect, useState } from 'react';
-import { connectBunker, nip07Extension, nip07Signer } from '@tollbooth-dpyc/web';
-import { generateSecretKey } from 'nostr-tools';
+import { configureTollbooth } from '@tollbooth-dpyc/web';
+import { NpubGate } from '@tollbooth-dpyc/web/react';
 import { ALIAS_CACHE_MS, CAUTION_LOCALS, localPart } from '../admin/aliases';
+import { openAdminSession } from '../admin/openSession';
+import { AUTHORITY_ORIGIN } from '../admin/proof';
 import { ADMIN_SETTINGS, settingByPath } from '../admin/registry';
-import { authorizationFromEvent, signBrief } from '../admin/signBrief';
 import SiteLink from '../components/SiteLink';
+
+// Same shape as lonniev/goodearth-mcp frontend/src/main.tsx. The slug matches
+// register_standard_tools(mcp, "authority", …) on the Tollbooth Authority.
+configureTollbooth({
+  slug: 'authority',
+  // The stock gate line says "{{appName}} is an operator". The Authority is
+  // the operator that issues this proof; the marketing site is not.
+  appName: 'Tollbooth Authority',
+  mcpUrl: '/mcp',
+  operatorUrl: AUTHORITY_ORIGIN,
+});
 
 type Alias = {
   local: string;
@@ -13,40 +25,6 @@ type Alias = {
   updatedBy?: string;
 };
 type Directory = { verified: { email: string }[]; pending: { email: string }[] };
-
-type Brief = Awaited<ReturnType<typeof signBrief>>;
-
-async function issueBrief(): Promise<Brief> {
-  const issued = await fetch('/api/admin/challenge', { credentials: 'same-origin' });
-  const challengeBody = (await issued.json()) as { challenge?: string; error?: string };
-  if (!issued.ok || !challengeBody.challenge) throw new Error(challengeBody.error || 'No challenge');
-  return signBrief(window.location.origin, challengeBody.challenge);
-}
-
-async function submitSigned(brief: Brief, authorization: string): Promise<string> {
-  const verified = await fetch(brief.url, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { authorization, 'content-type': 'application/json' },
-    body: brief.body,
-  });
-  const result = (await verified.json()) as { npub?: string; error?: string };
-  if (!verified.ok || !result.npub) throw new Error(result.error || 'Sign-in refused');
-  return result.npub;
-}
-
-function eventTemplate(brief: Brief) {
-  return {
-    kind: 27235,
-    created_at: Math.floor(Date.now() / 1000),
-    tags: [
-      ['u', brief.url],
-      ['method', brief.method],
-      ['payload', brief.payload],
-    ],
-    content: '',
-  };
-}
 
 function MailSetting() {
   const [aliases, setAliases] = useState<Alias[]>([]);
@@ -199,128 +177,20 @@ function MailSetting() {
 
 const PANELS: Record<string, typeof MailSetting> = { mail: MailSetting };
 
-function SignIn({
-  notice,
-  report,
-  finish,
-}: {
-  notice: string;
-  report: (message: string) => void;
-  finish: (brief: Brief, authorization: string) => Promise<void>;
-}) {
-  const [brief, setBrief] = useState<Brief | null>(null);
-  const [pasted, setPasted] = useState('');
-  const [bunkerUrl, setBunkerUrl] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function loadBrief() {
-    setBrief(await issueBrief());
-  }
-
+function SignIn({ notice, onLogin }: { notice: string; onLogin: () => void }) {
   return (
-    <div className="mt-8 space-y-8 text-sm leading-relaxed text-ink-100">
-      {notice && (
-        <p className="text-brand-300" role="alert">
-          {notice}
-        </p>
-      )}
-      <p>
-        Sign with the Prime Authority key. This page never asks for that secret. The server accepts only the npub in{' '}
-        <span className="font-mono">ADMIN_NPUBS</span>.
-      </p>
-      {nip07Extension() && (
-        <button
-          type="button"
-          className="rounded-md bg-brand-400 px-4 py-2 font-semibold text-ink-800"
-          disabled={busy}
-          onClick={() => {
-            setBusy(true);
-            void (async () => {
-              try {
-                const next = await issueBrief();
-                const signer = nip07Signer();
-                if (!signer) throw new Error('No Nostr extension');
-                const event = await signer.signEvent(eventTemplate(next));
-                await finish(next, authorizationFromEvent(event));
-              } catch (err) {
-                report(err instanceof Error ? err.message : 'Sign-in failed');
-              }
-            })().finally(() => setBusy(false));
-          }}
-        >
-          Sign with the browser extension
-        </button>
-      )}
-      <form
-        className="space-y-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (bunkerUrl.includes('nsec1')) {
-            report('Do not paste a secret key.');
-            return;
-          }
-          setBusy(true);
-          void (async () => {
-            const next = await issueBrief();
-            const signer = await connectBunker(bunkerUrl.trim(), generateSecretKey());
-            try {
-              const signed = await signer.signEvent(eventTemplate(next));
-              await finish(next, authorizationFromEvent(signed));
-            } finally {
-              await signer.close();
-            }
-          })()
-            .catch((err) => report(err instanceof Error ? err.message : 'Sign-in failed'))
-            .finally(() => setBusy(false));
-        }}
-      >
-        <h2 className="text-xl font-light text-ink-50">Bunker</h2>
-        <p>A bunker:// link or a NIP-05 name that publishes one. The key stays in the bunker.</p>
-        <input
-          className="w-full rounded-md border border-ink-400/50 bg-ink-800 px-3 py-2 font-mono"
-          value={bunkerUrl}
-          placeholder="bunker://…"
-          autoComplete="off"
-          onChange={(event) => setBunkerUrl(event.target.value)}
-        />
-        <button type="submit" className="font-semibold text-brand-300" disabled={busy || !bunkerUrl.trim()}>
-          Connect and sign
-        </button>
-      </form>
-      <div className="space-y-3">
-        <h2 className="text-xl font-light text-ink-50">Sign with nak</h2>
-        <p>Run this on the machine that already holds the Prime Authority key. Paste the JSON event it prints. Do not paste the key.</p>
-        <button type="button" className="font-semibold text-brand-300" onClick={() => void loadBrief()}>
-          {brief ? 'New challenge' : 'Show the command'}
-        </button>
-        {brief && (
-          <>
-            <pre className="overflow-x-auto rounded-md border border-ink-400/40 bg-ink-800 p-3 text-xs text-brand-200">{brief.command}</pre>
-            <textarea
-              className="min-h-28 w-full rounded-md border border-ink-400/50 bg-ink-800 p-3 font-mono text-xs"
-              value={pasted}
-              placeholder="Paste the signed event"
-              onChange={(event) => setPasted(event.target.value)}
-            />
-            <button
-              type="button"
-              className="font-semibold text-brand-300"
-              disabled={busy || !pasted.trim()}
-              onClick={() => {
-                if (pasted.includes('nsec1')) {
-                  report('Do not paste a secret key.');
-                  return;
-                }
-                if (!brief) return;
-                setBusy(true);
-                void finish(brief, authorizationFromEvent(JSON.parse(pasted) as unknown)).finally(() => setBusy(false));
-              }}
-            >
-              Submit the signed event
-            </button>
-          </>
-        )}
-      </div>
+    <div className="mt-8">
+      <NpubGate
+        onLogin={onLogin}
+        notice={notice}
+        termsHref="/legal/terms"
+        welcome={
+          <p>
+            Sign in the same way as the other Tollbooth sites. Enter the admin npub and answer the Secure Courier
+            message. Only an npub in <span className="font-mono">ADMIN_NPUBS</span> gets an admin session.
+          </p>
+        }
+      />
     </div>
   );
 }
@@ -343,13 +213,11 @@ export default function AdminPage({ path }: { path: string }) {
       .finally(() => setReady(true));
   }, []);
 
-  async function finish(brief: Brief, authorization: string) {
+  function onLogin() {
     setNotice('');
-    try {
-      setNpub(await submitSigned(brief, authorization));
-    } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Sign-in failed');
-    }
+    void openAdminSession()
+      .then(setNpub)
+      .catch((err: unknown) => setNotice(err instanceof Error ? err.message : 'Sign-in failed'));
   }
 
   return (
@@ -398,7 +266,7 @@ export default function AdminPage({ path }: { path: string }) {
           </button>
         </>
       ) : (
-        <SignIn notice={notice} report={setNotice} finish={finish} />
+        <SignIn notice={notice} onLogin={onLogin} />
       )}
     </div>
   );

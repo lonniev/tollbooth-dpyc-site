@@ -32,8 +32,9 @@ npm run preview         # preview the production build locally
 members — run `npm run fetch:members` first if the registry snapshot is stale.
 (Production builds on Cloudflare Pages run both via the configured build command.)
 
-`/admin` is a noindex shell, not a crawled page. See `docs/admin.md` for the KV
-binding and the Pages secrets the owner sets. Do not add a catch-all
+`/admin` is a noindex shell, not a crawled page. See `docs/admin.md` for sign-in
+(the Tollbooth Authority npub proof), the KV binding, and the Pages secrets the
+owner sets. Do not add a catch-all
 `/* /index.html 200` to `_redirects`; it would shadow the prerendered files.
 
 ## Deploy: Cloudflare Pages

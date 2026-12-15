@@ -1,0 +1,1 @@
+- /admin signs in through the Tollbooth Authority npub proof, the same NpubGate and /mcp proxy the other Tollbooth DPYC front ends use. The custom challenge, nak paste, and bunker sign-in are gone. ADMIN_NPUBS still decides who receives the admin cookie.
