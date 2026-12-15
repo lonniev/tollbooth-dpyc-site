@@ -1,6 +1,6 @@
 declare const __APP_VERSION__: string;
 
-import { MAIL } from '../site';
+import { MAIL, normalizePath } from '../site';
 import SiteLink from './SiteLink';
 
 const repos = [
@@ -23,7 +23,8 @@ const visit = [
   { label: 'App support', href: '/pricing-studio/support' },
 ];
 
-export default function Footer() {
+export default function Footer({ path }: { path: string }) {
+  const onAdmin = normalizePath(path) === '/admin' || normalizePath(path).startsWith('/admin/');
   return (
     <footer className="mt-auto border-t border-ink-400/30 bg-ink-800">
       <div className="mx-auto grid max-w-6xl gap-10 px-6 py-12 sm:grid-cols-3">
@@ -85,7 +86,12 @@ export default function Footer() {
           . Site v{__APP_VERSION__}.
         </p>
         <p>
-          <SiteLink href="/admin" rel="nofollow" className="text-ink-300 hover:text-ink-100">
+          <SiteLink
+            href="/admin"
+            rel="nofollow"
+            ariaCurrent={onAdmin ? 'page' : undefined}
+            className={onAdmin ? 'text-brand-300' : 'text-ink-300 hover:text-ink-100'}
+          >
             Admin
           </SiteLink>
         </p>
