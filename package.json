@@ -13,7 +13,7 @@
     "fetch:members": "node scripts/fetch-members.mjs"
   },
   "dependencies": {
-    "@tollbooth-dpyc/web": "^4.12.2",
+    "@tollbooth-dpyc/web": "4.12.2",
     "lucide-react": "^1.0.0",
     "motion": "^14.0.0",
     "nostr-tools": "^2.26.1",
