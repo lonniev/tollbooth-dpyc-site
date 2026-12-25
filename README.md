@@ -67,7 +67,7 @@ After buying the domain at Cloudflare and connecting this repo as a Pages projec
 | Build command | `npm run fetch:members && npm run build` |
 | Build output dir | `dist` |
 | Root directory | `/` |
-| Node version | 20 (`.node-version`; the Pages build image reads it) |
+| Node version | 26 (`.node-version`; the Pages build image reads it) |
 
 Cloudflare Pages edge-flattens the apex CNAME, so `tollbooth-dpyc.com` (apex) and
 `www.tollbooth-dpyc.com` both work without an apex-redirect workaround.

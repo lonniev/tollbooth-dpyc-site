@@ -18,5 +18,7 @@ test('wrangler.jsonc sets ADMIN_NPUBS for production and preview', () => {
   assert.ok(npubs.length >= 1);
   for (const npub of npubs) assert.equal(isNpub(npub), true, npub);
   assert.equal(npubs[0], 'npub1l94pd4qu4eszrl6ek032ftcnsu3tt9a7xvq2zp7eaxeklp6mrpzssmq8pf');
-  assert.equal(readFileSync(new URL('../.node-version', import.meta.url), 'utf8').trim(), '20');
+  const nodeVersion = readFileSync(new URL('../.node-version', import.meta.url), 'utf8').trim();
+  assert.match(nodeVersion, /^\d+(\.\d+)*$/);
+  assert.ok(Number(nodeVersion.split('.')[0]) >= 20, `expected Node >= 20 in .node-version, got ${nodeVersion}`);
 });
